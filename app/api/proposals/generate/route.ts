@@ -6,13 +6,15 @@ import { db } from "@/lib/db";
 import { companyProfiles, proposals } from "@/lib/schema";
 import { getActiveModel, hasAnyAiKey } from "@/lib/ai";
 import { safeJsonParse } from "@/lib/utils";
-import type {
-  CurrencyCode,
-  PricingItem,
-  ProposalSection,
-  ProposalType,
-  RequirementItem,
-  TemplateStyle,
+import {
+  DEFAULT_PAYMENT_MILESTONES,
+  DEFAULT_SIGNATORY,
+  type CurrencyCode,
+  type PricingItem,
+  type ProposalSection,
+  type ProposalType,
+  type RequirementItem,
+  type TemplateStyle,
 } from "@/lib/types";
 
 export const maxDuration = 60;
@@ -312,6 +314,14 @@ RULES:
       requirements: JSON.stringify(requirements),
       sections: JSON.stringify(sections),
       pricingItems: JSON.stringify(pricingItems),
+      vatEnabled: currency === "NGN",
+      vatRate: "7.5",
+      paymentMilestones: JSON.stringify(DEFAULT_PAYMENT_MILESTONES),
+      signatory: JSON.stringify({
+        ...DEFAULT_SIGNATORY,
+        providerName: profile?.name || "",
+        clientName: clientName || "",
+      }),
       templateStyle: templateForType(type),
       isUnlocked: false,
       createdAt: now,

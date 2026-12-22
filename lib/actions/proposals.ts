@@ -6,15 +6,19 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { proposals, users } from "@/lib/schema";
 import { safeJsonParse } from "@/lib/utils";
-import type {
-  CurrencyCode,
-  PricingItem,
-  ProposalData,
-  ProposalSection,
-  ProposalStatus,
-  ProposalType,
-  RequirementItem,
-  TemplateStyle,
+import {
+  DEFAULT_PAYMENT_MILESTONES,
+  DEFAULT_SIGNATORY,
+  type CurrencyCode,
+  type PaymentMilestone,
+  type PricingItem,
+  type ProposalData,
+  type ProposalSection,
+  type ProposalStatus,
+  type ProposalType,
+  type RequirementItem,
+  type SignatoryInfo,
+  type TemplateStyle,
 } from "@/lib/types";
 
 function mapProposalRow(row: typeof proposals.$inferSelect): ProposalData {
@@ -32,6 +36,16 @@ function mapProposalRow(row: typeof proposals.$inferSelect): ProposalData {
     requirements: safeJsonParse<RequirementItem[]>(row.requirements, []),
     sections: safeJsonParse<ProposalSection[]>(row.sections, []),
     pricingItems: safeJsonParse<PricingItem[]>(row.pricingItems, []),
+    vatEnabled: row.vatEnabled ?? true,
+    vatRate: Number.isFinite(Number(row.vatRate)) ? Number(row.vatRate) : 7.5,
+    paymentMilestones: safeJsonParse<PaymentMilestone[]>(
+      row.paymentMilestones,
+      DEFAULT_PAYMENT_MILESTONES
+    ),
+    signatory: {
+      ...DEFAULT_SIGNATORY,
+      ...safeJsonParse<Partial<SignatoryInfo>>(row.signatory, {}),
+    },
     templateStyle: row.templateStyle as TemplateStyle,
     isUnlocked: Boolean(row.isUnlocked),
     createdAt: row.createdAt,
@@ -75,6 +89,10 @@ export async function updateProposal(
     requirements: RequirementItem[];
     sections: ProposalSection[];
     pricingItems: PricingItem[];
+    vatEnabled: boolean;
+    vatRate: number;
+    paymentMilestones: PaymentMilestone[];
+    signatory: SignatoryInfo;
   }>
 ): Promise<{ success: boolean; error?: string }> {
   const session = await auth();
@@ -93,6 +111,11 @@ export async function updateProposal(
     if (patch.sections !== undefined) updateValues.sections = JSON.stringify(patch.sections);
     if (patch.pricingItems !== undefined)
       updateValues.pricingItems = JSON.stringify(patch.pricingItems);
+    if (patch.vatEnabled !== undefined) updateValues.vatEnabled = patch.vatEnabled;
+    if (patch.vatRate !== undefined) updateValues.vatRate = String(patch.vatRate);
+    if (patch.paymentMilestones !== undefined)
+      updateValues.paymentMilestones = JSON.stringify(patch.paymentMilestones);
+    if (patch.signatory !== undefined) updateValues.signatory = JSON.stringify(patch.signatory);
 
     await db
       .update(proposals)

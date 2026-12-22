@@ -171,18 +171,70 @@ export function exportProposalToPdf(
     });
 
   // Commercial Schedule Table
+  const subtotal = proposal.pricingItems.reduce(
+    (sum, item) => sum + item.quantity * item.unitPrice,
+    0
+  );
+  const vatAmount = proposal.vatEnabled ? (subtotal * (proposal.vatRate || 7.5)) / 100 : 0;
+  const grandTotal = subtotal + vatAmount;
+
   if (proposal.pricingItems.length > 0) {
-    ensureSpace(140);
+    ensureSpace(160);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(13.5);
     doc.setTextColor(brand.r, brand.g, brand.b);
     doc.text(`Commercial Schedule (${proposal.currency})`, margin, y);
     y += 14;
 
-    const grandTotal = proposal.pricingItems.reduce(
-      (sum, item) => sum + item.quantity * item.unitPrice,
-      0
-    );
+    const summaryRows: any[] = [];
+    if (proposal.vatEnabled) {
+      summaryRows.push(
+        [
+          {
+            content: `Subtotal (${proposal.currency})`,
+            colSpan: 4,
+            styles: { halign: "right", fontStyle: "bold", fillColor: [248, 250, 252] },
+          },
+          {
+            content: formatPdfCurrency(subtotal, proposal.currency),
+            styles: { halign: "right", fontStyle: "bold", fillColor: [248, 250, 252] },
+          },
+        ],
+        [
+          {
+            content: `VAT (${proposal.vatRate || 7.5}%)`,
+            colSpan: 4,
+            styles: { halign: "right", fillColor: [248, 250, 252] },
+          },
+          {
+            content: formatPdfCurrency(vatAmount, proposal.currency),
+            styles: { halign: "right", fillColor: [248, 250, 252] },
+          },
+        ]
+      );
+    }
+
+    summaryRows.push([
+      {
+        content: `TOTAL INVESTMENT (${proposal.currency})${proposal.vatEnabled ? " (INCL. VAT)" : ""}`,
+        colSpan: 4,
+        styles: {
+          halign: "right",
+          fontStyle: "bold",
+          fillColor: [241, 245, 249],
+          textColor: [15, 23, 42],
+        },
+      },
+      {
+        content: formatPdfCurrency(grandTotal, proposal.currency),
+        styles: {
+          halign: "right",
+          fontStyle: "bold",
+          textColor: [brand.r, brand.g, brand.b],
+          fillColor: [241, 245, 249],
+        },
+      },
+    ]);
 
     autoTable(doc, {
       startY: y,
@@ -205,27 +257,7 @@ export function exportProposalToPdf(
           formatPdfCurrency(i.unitPrice, proposal.currency),
           formatPdfCurrency(i.quantity * i.unitPrice, proposal.currency),
         ]),
-        [
-          {
-            content: `TOTAL INVESTMENT (${proposal.currency})`,
-            colSpan: 4,
-            styles: {
-              halign: "right",
-              fontStyle: "bold",
-              fillColor: [241, 245, 249],
-              textColor: [15, 23, 42],
-            },
-          },
-          {
-            content: formatPdfCurrency(grandTotal, proposal.currency),
-            styles: {
-              halign: "right",
-              fontStyle: "bold",
-              textColor: [brand.r, brand.g, brand.b],
-              fillColor: [241, 245, 249],
-            },
-          },
-        ],
+        ...summaryRows,
       ],
       headStyles: {
         fillColor: [brand.r, brand.g, brand.b],
@@ -252,7 +284,47 @@ export function exportProposalToPdf(
       },
     });
 
-    y = (doc as any).lastAutoTable?.finalY + 34 || y + 140;
+    y = (doc as any).lastAutoTable?.finalY + 28 || y + 140;
+  }
+
+  // Payment Milestones Table
+  if (proposal.paymentMilestones && proposal.paymentMilestones.length > 0 && grandTotal > 0) {
+    ensureSpace(120);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12.5);
+    doc.setTextColor(brand.r, brand.g, brand.b);
+    doc.text("Proposed Payment Schedule", margin, y);
+    y += 12;
+
+    autoTable(doc, {
+      startY: y,
+      margin: { left: margin, right: margin },
+      tableWidth: contentWidth,
+      head: [
+        [
+          { content: "Milestone Stage", styles: { halign: "left" } },
+          { content: "Billing Trigger", styles: { halign: "left" } },
+          { content: "Share", styles: { halign: "right" } },
+          { content: `Amount (${proposal.currency})`, styles: { halign: "right" } },
+        ],
+      ],
+      body: proposal.paymentMilestones.map((m) => [
+        m.stage,
+        m.trigger,
+        `${m.percentage}%`,
+        formatPdfCurrency((grandTotal * m.percentage) / 100, proposal.currency),
+      ]),
+      headStyles: { fillColor: [30, 41, 59], textColor: 255, fontSize: 8.5, cellPadding: 6 },
+      bodyStyles: { fontSize: 8.5, textColor: [30, 41, 59], cellPadding: 6 },
+      columnStyles: {
+        0: { cellWidth: 130, fontStyle: "bold" },
+        1: { cellWidth: "auto" },
+        2: { cellWidth: 46, halign: "right" },
+        3: { cellWidth: 95, halign: "right", fontStyle: "bold" },
+      },
+    });
+
+    y = (doc as any).lastAutoTable?.finalY + 30 || y + 120;
   }
 
   // Compliance Matrix Table
@@ -297,7 +369,60 @@ export function exportProposalToPdf(
         3: { cellWidth: 68, fontStyle: "bold" },
       },
     });
+    y = (doc as any).lastAutoTable?.finalY + 34 || y + 120;
   }
+
+  // Authorized Signatory & Acceptance Block
+  ensureSpace(140);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12.5);
+  doc.setTextColor(brand.r, brand.g, brand.b);
+  doc.text("Authorized Signatory & Acceptance", margin, y);
+  y += 12;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(71, 85, 105);
+  doc.text(
+    "By signing below, both parties acknowledge the scope, deliverables, and commercial terms outlined in this proposal.",
+    margin,
+    y + 4
+  );
+  y += 42;
+
+  const colW = (contentWidth - 32) / 2;
+  const rightX = margin + colW + 32;
+
+  // Signature lines
+  doc.setDrawColor(148, 163, 184);
+  doc.setLineWidth(0.8);
+  doc.line(margin, y, margin + colW, y);
+  doc.line(rightX, y, rightX + colW, y);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text(proposal.signatory?.providerName || companyName, margin, y + 15);
+  doc.text(
+    proposal.signatory?.clientName || proposal.clientName || "Client Representative",
+    rightX,
+    y + 15
+  );
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text(
+    proposal.signatory?.providerTitle || "Authorized Signatory",
+    margin,
+    y + 28
+  );
+  doc.text(
+    proposal.signatory?.clientTitle || "Authorized Representative",
+    rightX,
+    y + 28
+  );
+  doc.text("Date: _______________________", margin, y + 46);
+  doc.text("Date: _______________________", rightX, y + 46);
 
   // Subtle headers & footers on non-cover pages
   const totalPages = doc.getNumberOfPages();

@@ -5,6 +5,7 @@ export const users = sqliteTable("user", {
   id: text("id").notNull().primaryKey(),
   name: text("name"),
   email: text("email").notNull().unique(),
+  passwordHash: text("passwordHash"),
   emailVerified: integer("emailVerified", { mode: "timestamp_ms" }),
   image: text("image"),
   plan: text("plan").notNull().default("free"), // 'free' | 'pro'
@@ -94,6 +95,10 @@ export const proposals = sqliteTable("proposal", {
   requirements: text("requirements").notNull().default("[]"),
   sections: text("sections").notNull().default("[]"),
   pricingItems: text("pricingItems").notNull().default("[]"),
+  vatEnabled: integer("vatEnabled", { mode: "boolean" }).notNull().default(true),
+  vatRate: text("vatRate").notNull().default("7.5"),
+  paymentMilestones: text("paymentMilestones").notNull().default("[]"),
+  signatory: text("signatory").notNull().default("{}"),
   templateStyle: text("templateStyle").notNull().default("executive"),
   isUnlocked: integer("isUnlocked", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("createdAt", { mode: "timestamp_ms" }).notNull(),

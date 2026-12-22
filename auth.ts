@@ -3,12 +3,12 @@ import GitHub from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
+import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
-import { v4 as uuidv4 } from "uuid";
 import { db } from "@/lib/db";
 import { accounts, sessions, users, verificationTokens } from "@/lib/schema";
 
-const UNLIMITED_EMAILS = new Set(
+export const UNLIMITED_EMAILS = new Set(
   [
     "fajostech@gmail.com",
     ...(process.env.UNLIMITED_EMAILS || "").split(","),
@@ -19,44 +19,35 @@ const UNLIMITED_EMAILS = new Set(
 
 const providers: any[] = [
   Credentials({
-    id: "workspace-email",
-    name: "Workspace Email",
+    id: "credentials",
+    name: "Email & Password",
     credentials: {
       email: { label: "Work Email", type: "email" },
-      name: { label: "Full Name", type: "text" },
+      password: { label: "Password", type: "password" },
     },
     async authorize(credentials) {
       const email = String(credentials?.email || "").trim().toLowerCase();
-      const name = String(credentials?.name || "").trim();
-      if (!email || !email.includes("@")) return null;
+      const password = String(credentials?.password || "");
+      if (!email || !password) return null;
 
-      const isUnlimited = UNLIMITED_EMAILS.has(email);
-
-      let existing = await db.query.users.findFirst({
+      const existing = await db.query.users.findFirst({
         where: eq(users.email, email),
       });
 
-      if (!existing) {
-        const id = uuidv4();
-        await db.insert(users).values({
-          id,
-          email,
-          name: name || email.split("@")[0],
-          plan: isUnlimited ? "pro" : "free",
-          exportCredits: isUnlimited ? 999999 : 1,
-          createdAt: new Date(),
-        });
-        existing = await db.query.users.findFirst({
-          where: eq(users.id, id),
-        });
-      } else if (isUnlimited && existing.plan !== "pro") {
+      if (!existing || !existing.passwordHash) {
+        return null;
+      }
+
+      const valid = await bcrypt.compare(password, existing.passwordHash);
+      if (!valid) return null;
+
+      if (UNLIMITED_EMAILS.has(email) && existing.plan !== "pro") {
         await db
           .update(users)
           .set({ plan: "pro", exportCredits: 999999 })
           .where(eq(users.id, existing.id));
       }
 
-      if (!existing) return null;
       return {
         id: existing.id,
         email: existing.email,

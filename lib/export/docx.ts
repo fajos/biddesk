@@ -254,12 +254,14 @@ export async function exportProposalToDocx(
     });
 
   // Commercial / Pricing Table
-  if (proposal.pricingItems.length > 0) {
-    const grandTotal = proposal.pricingItems.reduce(
-      (sum, item) => sum + item.quantity * item.unitPrice,
-      0
-    );
+  const subtotal = proposal.pricingItems.reduce(
+    (sum, item) => sum + item.quantity * item.unitPrice,
+    0
+  );
+  const vatAmount = proposal.vatEnabled ? (subtotal * (proposal.vatRate || 7.5)) / 100 : 0;
+  const grandTotal = subtotal + vatAmount;
 
+  if (proposal.pricingItems.length > 0) {
     bodyElements.push(
       new Paragraph({
         heading: HeadingLevel.HEADING_1,
@@ -335,20 +337,85 @@ export async function exportProposalToDocx(
       });
     });
 
+    const summaryRows: TableRow[] = [];
+    if (proposal.vatEnabled) {
+      summaryRows.push(
+        new TableRow({
+          children: [
+            new TableCell({
+              columnSpan: 4,
+              shading: { type: ShadingType.SOLID, color: "F8FAFC", fill: "F8FAFC" },
+              margins: { top: 100, bottom: 100, left: 120, right: 120 },
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.RIGHT,
+                  children: [
+                    new TextRun({ text: `Subtotal (${proposal.currency})`, font: "Calibri", bold: true, size: 19 }),
+                  ],
+                }),
+              ],
+            }),
+            new TableCell({
+              shading: { type: ShadingType.SOLID, color: "F8FAFC", fill: "F8FAFC" },
+              margins: { top: 100, bottom: 100, left: 120, right: 120 },
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.RIGHT,
+                  children: [
+                    new TextRun({ text: formatCurrency(subtotal, proposal.currency), font: "Calibri", bold: true, size: 19 }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        }),
+        new TableRow({
+          children: [
+            new TableCell({
+              columnSpan: 4,
+              shading: { type: ShadingType.SOLID, color: "F8FAFC", fill: "F8FAFC" },
+              margins: { top: 100, bottom: 100, left: 120, right: 120 },
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.RIGHT,
+                  children: [
+                    new TextRun({ text: `VAT (${proposal.vatRate || 7.5}%)`, font: "Calibri", size: 19 }),
+                  ],
+                }),
+              ],
+            }),
+            new TableCell({
+              shading: { type: ShadingType.SOLID, color: "F8FAFC", fill: "F8FAFC" },
+              margins: { top: 100, bottom: 100, left: 120, right: 120 },
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.RIGHT,
+                  children: [
+                    new TextRun({ text: formatCurrency(vatAmount, proposal.currency), font: "Calibri", size: 19 }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        })
+      );
+    }
+
     const totalRow = new TableRow({
       children: [
         new TableCell({
           columnSpan: 4,
           shading: { type: ShadingType.SOLID, color: "F1F5F9", fill: "F1F5F9" },
-          margins: { top: 120, bottom: 120, left: 140, right: 140 },
+          margins: { top: 120, bottom: 120, left: 120, right: 120 },
           children: [
             new Paragraph({
               alignment: AlignmentType.RIGHT,
               children: [
                 new TextRun({
-                  text: `TOTAL INVESTMENT (${proposal.currency})`,
+                  text: `TOTAL INVESTMENT (${proposal.currency})${proposal.vatEnabled ? " (INCL. VAT)" : ""}`,
+                  font: "Calibri",
                   bold: true,
-                  size: 21,
+                  size: 20,
                   color: "0F172A",
                 }),
               ],
@@ -357,15 +424,16 @@ export async function exportProposalToDocx(
         }),
         new TableCell({
           shading: { type: ShadingType.SOLID, color: "F1F5F9", fill: "F1F5F9" },
-          margins: { top: 120, bottom: 120, left: 140, right: 140 },
+          margins: { top: 120, bottom: 120, left: 120, right: 120 },
           children: [
             new Paragraph({
               alignment: AlignmentType.RIGHT,
               children: [
                 new TextRun({
                   text: formatCurrency(grandTotal, proposal.currency),
+                  font: "Calibri",
                   bold: true,
-                  size: 22,
+                  size: 21,
                   color: brandHex,
                 }),
               ],
@@ -378,7 +446,81 @@ export async function exportProposalToDocx(
     bodyElements.push(
       new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
-        rows: [headerRow, ...dataRows, totalRow],
+        rows: [headerRow, ...dataRows, ...summaryRows, totalRow],
+      })
+    );
+  }
+
+  // Payment Milestones Table
+  if (proposal.paymentMilestones && proposal.paymentMilestones.length > 0 && grandTotal > 0) {
+    bodyElements.push(
+      new Paragraph({
+        heading: HeadingLevel.HEADING_2,
+        spacing: { before: 340, after: 140 },
+        children: [
+          new TextRun({
+            text: "Proposed Payment Schedule",
+            font: "Calibri",
+            bold: true,
+            size: 26,
+            color: brandHex,
+          }),
+        ],
+      })
+    );
+
+    const msHeader = new TableRow({
+      tableHeader: true,
+      children: ["Milestone Stage", "Billing Trigger", "Share", `Amount (${proposal.currency})`].map(
+        (label, idx) =>
+          new TableCell({
+            shading: { type: ShadingType.SOLID, color: "1E293B", fill: "1E293B" },
+            margins: { top: 100, bottom: 100, left: 120, right: 120 },
+            children: [
+              new Paragraph({
+                alignment: idx >= 2 ? AlignmentType.RIGHT : AlignmentType.LEFT,
+                children: [new TextRun({ text: label, font: "Calibri", bold: true, color: "FFFFFF", size: 19 })],
+              }),
+            ],
+          })
+      ),
+    });
+
+    const msRows = proposal.paymentMilestones.map(
+      (m) =>
+        new TableRow({
+          children: [
+            m.stage,
+            m.trigger,
+            `${m.percentage}%`,
+            formatCurrency((grandTotal * m.percentage) / 100, proposal.currency),
+          ].map(
+            (val, idx) =>
+              new TableCell({
+                margins: { top: 90, bottom: 90, left: 120, right: 120 },
+                children: [
+                  new Paragraph({
+                    alignment: idx >= 2 ? AlignmentType.RIGHT : AlignmentType.LEFT,
+                    children: [
+                      new TextRun({
+                        text: val,
+                        font: "Calibri",
+                        bold: idx === 0 || idx === 3,
+                        size: 19,
+                        color: "1E293B",
+                      }),
+                    ],
+                  }),
+                ],
+              })
+          ),
+        })
+    );
+
+    bodyElements.push(
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [msHeader, ...msRows],
       })
     );
   }
@@ -455,6 +597,127 @@ export async function exportProposalToDocx(
       })
     );
   }
+
+  // Authorized Signatory & Acceptance Block
+  bodyElements.push(
+    new Paragraph({
+      heading: HeadingLevel.HEADING_1,
+      spacing: { before: 460, after: 140 },
+      border: {
+        bottom: { style: BorderStyle.SINGLE, size: 6, color: "E2E8F0" },
+      },
+      children: [
+        new TextRun({
+          text: "Authorized Signatory & Acceptance",
+          font: "Calibri",
+          bold: true,
+          size: 28,
+          color: brandHex,
+        }),
+      ],
+    }),
+    new Paragraph({
+      spacing: { after: 320 },
+      children: [
+        new TextRun({
+          text: "By signing below, both parties acknowledge the scope, deliverables, and commercial terms outlined in this proposal.",
+          font: "Calibri",
+          size: 20,
+          color: "475569",
+        }),
+      ],
+    }),
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            new TableCell({
+              width: { size: 50, type: WidthType.PERCENTAGE },
+              margins: { top: 200, bottom: 160, left: 120, right: 200 },
+              children: [
+                new Paragraph({
+                  spacing: { before: 280, after: 80 },
+                  border: { top: { style: BorderStyle.SINGLE, size: 6, color: "94A3B8" } },
+                  children: [
+                    new TextRun({
+                      text: proposal.signatory?.providerName || companyName,
+                      font: "Calibri",
+                      bold: true,
+                      size: 21,
+                    }),
+                  ],
+                }),
+                new Paragraph({
+                  spacing: { after: 160 },
+                  children: [
+                    new TextRun({
+                      text: proposal.signatory?.providerTitle || "Authorized Signatory",
+                      font: "Calibri",
+                      color: "64748B",
+                      size: 18,
+                    }),
+                  ],
+                }),
+                new Paragraph({
+                  children: [
+                    new TextRun({
+                      text: "Date: __________________________",
+                      font: "Calibri",
+                      color: "64748B",
+                      size: 18,
+                    }),
+                  ],
+                }),
+              ],
+            }),
+            new TableCell({
+              width: { size: 50, type: WidthType.PERCENTAGE },
+              margins: { top: 200, bottom: 160, left: 200, right: 120 },
+              children: [
+                new Paragraph({
+                  spacing: { before: 280, after: 80 },
+                  border: { top: { style: BorderStyle.SINGLE, size: 6, color: "94A3B8" } },
+                  children: [
+                    new TextRun({
+                      text:
+                        proposal.signatory?.clientName ||
+                        proposal.clientName ||
+                        "Client Representative",
+                      font: "Calibri",
+                      bold: true,
+                      size: 21,
+                    }),
+                  ],
+                }),
+                new Paragraph({
+                  spacing: { after: 160 },
+                  children: [
+                    new TextRun({
+                      text: proposal.signatory?.clientTitle || "Authorized Representative",
+                      font: "Calibri",
+                      color: "64748B",
+                      size: 18,
+                    }),
+                  ],
+                }),
+                new Paragraph({
+                  children: [
+                    new TextRun({
+                      text: "Date: __________________________",
+                      font: "Calibri",
+                      color: "64748B",
+                      size: 18,
+                    }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    })
+  );
 
   const doc = new Document({
     sections: [

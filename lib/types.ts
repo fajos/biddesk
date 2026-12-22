@@ -52,6 +52,33 @@ export interface PricingItem {
   unitPrice: number;
 }
 
+export interface PaymentMilestone {
+  id: string;
+  stage: string;
+  percentage: number;
+  trigger: string;
+}
+
+export interface SignatoryInfo {
+  providerName: string;
+  providerTitle: string;
+  clientName: string;
+  clientTitle: string;
+}
+
+export const DEFAULT_PAYMENT_MILESTONES: PaymentMilestone[] = [
+  { id: "m-1", stage: "Mobilization & Discovery", percentage: 40, trigger: "Upon contract award / PO" },
+  { id: "m-2", stage: "Core Delivery & UAT", percentage: 40, trigger: "Upon UAT sign-off" },
+  { id: "m-3", stage: "Go-Live & Handover", percentage: 20, trigger: "Upon final deployment & training" },
+];
+
+export const DEFAULT_SIGNATORY: SignatoryInfo = {
+  providerName: "",
+  providerTitle: "Managing Director / Authorized Signatory",
+  clientName: "",
+  clientTitle: "Authorized Representative",
+};
+
 export interface CompanyProfileData {
   id: string;
   userId: string;
@@ -86,6 +113,10 @@ export interface ProposalData {
   requirements: RequirementItem[];
   sections: ProposalSection[];
   pricingItems: PricingItem[];
+  vatEnabled: boolean;
+  vatRate: number;
+  paymentMilestones: PaymentMilestone[];
+  signatory: SignatoryInfo;
   templateStyle: TemplateStyle;
   isUnlocked: boolean;
   createdAt: Date;

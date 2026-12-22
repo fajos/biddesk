@@ -57,7 +57,7 @@ export function NewProposalWizard({ profile }: { profile: CompanyProfileData | n
       setSourceFileName(data.fileName || file.name);
       setBriefText(data.text || "");
       if (!title) {
-        setTitle(file.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " "));
+        setTitle(file.name.replace(/\.(pdf|docx)$/i, "").replace(/[_-]+/g, " "));
       }
     } catch (err: any) {
       setError(err?.message || "Could not extract text from PDF.");
@@ -208,7 +208,9 @@ export function NewProposalWizard({ profile }: { profile: CompanyProfileData | n
               </div>
               <div>
                 <p className="text-sm font-semibold text-slate-900">
-                  {sourceFileName ? `Extracted: ${sourceFileName}` : "Upload RFP, Tender or Grant PDF"}
+                  {sourceFileName
+                    ? `Extracted: ${sourceFileName}`
+                    : "Upload RFP, Tender or Grant (.pdf or .docx)"}
                 </p>
                 <p className="text-xs text-slate-500">
                   BidDesk extracts requirements & builds your compliance matrix automatically.
@@ -216,10 +218,10 @@ export function NewProposalWizard({ profile }: { profile: CompanyProfileData | n
               </div>
             </div>
             <label className="cursor-pointer rounded-xl bg-white border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 transition-colors">
-              {parsingPdf ? "Extracting..." : "Choose PDF"}
+              {parsingPdf ? "Extracting..." : "Choose PDF / DOCX"}
               <input
                 type="file"
-                accept="application/pdf"
+                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 disabled={parsingPdf}
                 onChange={handlePdfUpload}
                 className="hidden"
