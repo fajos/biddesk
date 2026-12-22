@@ -19,9 +19,11 @@ export default function LandingPage() {
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
-              <FileCheck2 className="h-5 w-5" />
-            </div>
+            <img
+              src="/logo-mark.png"
+              alt="BidDesk logo"
+              className="h-9 w-9 rounded-xl object-contain"
+            />
             <span className="text-lg font-bold tracking-tight text-slate-900">
               Bid<span className="text-teal-700">Desk</span>
             </span>
@@ -342,9 +344,11 @@ export default function LandingPage() {
       <footer className="border-t border-slate-200 bg-slate-50 px-6 py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row">
           <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-700 text-white">
-              <FileCheck2 className="h-4 w-4" />
-            </div>
+            <img
+              src="/logo-mark.png"
+              alt="BidDesk logo"
+              className="h-7 w-7 rounded-lg object-contain"
+            />
             <span className="font-bold text-slate-900">BidDesk</span>
           </div>
           <p className="text-xs text-slate-500">

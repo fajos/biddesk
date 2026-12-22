@@ -35,9 +35,11 @@ export function AppSidebar({ userName, userEmail, plan, exportCredits }: AppSide
     <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
       <div className="flex h-16 items-center gap-2.5 border-b border-slate-100 px-6">
         <Link href="/dashboard" className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-white">
-            <FileCheck2 className="h-4 w-4" />
-          </div>
+          <img
+            src="/logo-mark.png"
+            alt="BidDesk logo"
+            className="h-8 w-8 rounded-lg object-contain"
+          />
           <span className="text-lg font-bold tracking-tight text-slate-900">
             Bid<span className="text-teal-700">Desk</span>
           </span>

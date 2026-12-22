@@ -17,10 +17,12 @@ export default async function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="mb-8 text-center">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white">
-              <FileCheck2 className="h-5 w-5" />
-            </div>
+          <Link href="/" className="inline-flex items-center gap-2.5">
+            <img
+              src="/logo-mark.png"
+              alt="BidDesk logo"
+              className="h-10 w-10 rounded-xl object-contain"
+            />
             <span className="text-xl font-bold tracking-tight text-slate-900">
               Bid<span className="text-teal-700">Desk</span>
             </span>
