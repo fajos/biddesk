@@ -8,6 +8,7 @@ import {
   CreditCard,
   FileCheck2,
   FolderKanban,
+  HelpCircle,
   LogOut,
   PlusCircle,
   Sparkles,
@@ -26,6 +27,7 @@ const navItems = [
   { href: "/proposals/new", label: "New Proposal", icon: PlusCircle },
   { href: "/profile", label: "Company Profile", icon: Building2 },
   { href: "/billing", label: "Billing & Packs", icon: CreditCard },
+  { href: "/support", label: "Help & Support", icon: HelpCircle },
 ];
 
 export function AppSidebar({ userName, userEmail, plan, exportCredits }: AppSidebarProps) {

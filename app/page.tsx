@@ -13,8 +13,29 @@ import {
 } from "lucide-react";
 
 export default function LandingPage() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "BidDesk",
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    url: "https://www.runbiddesk.com",
+    description:
+      "AI Proposal, Tender & Grant Engine for African agencies, contractors, consultants & NGOs. Export branded Word (.docx) and PDF proposals with 7.5% VAT and compliance matrices.",
+    offers: [
+      { "@type": "Offer", name: "Free Trial", price: "0", priceCurrency: "NGN" },
+      { "@type": "Offer", name: "Starter Export Pack (3 Proposals)", price: "7500", priceCurrency: "NGN" },
+      { "@type": "Offer", name: "Agency Pro (Monthly)", price: "25000", priceCurrency: "NGN" },
+    ],
+    publisher: { "@type": "Organization", name: "Fajostech Solutions" },
+  };
+
   return (
     <div className="min-h-screen bg-white text-slate-900">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* Navigation */}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
@@ -351,10 +372,20 @@ export default function LandingPage() {
             />
             <span className="font-bold text-slate-900">BidDesk</span>
           </div>
-          <p className="text-xs text-slate-500">
-            © {new Date().getFullYear()} BidDesk. Purpose-built for winning proposals, tenders &
-            grants.
-          </p>
+          <div className="flex flex-wrap items-center gap-5 text-xs text-slate-500">
+            <Link href="/support" className="font-semibold text-slate-700 hover:text-teal-700">
+              Help & Support
+            </Link>
+            <a
+              href="mailto:fajostech@gmail.com?subject=BidDesk%20Support"
+              className="hover:text-teal-700"
+            >
+              fajostech@gmail.com
+            </a>
+            <span>
+              © {new Date().getFullYear()} BidDesk by Fajostech Solutions.
+            </span>
+          </div>
         </div>
       </footer>
     </div>

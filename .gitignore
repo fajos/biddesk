@@ -27,6 +27,9 @@ pnpm-debug.log*
 *.db
 *.db-journal
 
+# local demo media
+*.mp4
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
