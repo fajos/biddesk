@@ -261,7 +261,7 @@ export default function LandingPage() {
 
           {/* Starter Pack */}
           <div className="relative flex flex-col rounded-2xl border-2 border-teal-700 bg-slate-900 p-8 text-white shadow-xl">
-            <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-teal-600 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-white">
+            <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-teal-600 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-white">
               Zero Subscription
             </span>
             <h3 className="text-sm font-bold uppercase tracking-wider text-teal-400">
