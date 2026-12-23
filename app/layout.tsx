@@ -8,7 +8,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://biddesk-zeta.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://www.runbiddesk.com"),
   title: "BidDesk — AI Proposal, Tender & Grant Engine",
   description:
     "Upload a client brief, RFP, or grant guideline and export a branded, submission-ready Word & PDF proposal with compliance checklists and Naira/USD budget tables in minutes.",
